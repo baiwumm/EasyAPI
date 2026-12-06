@@ -77,7 +77,18 @@ CREATE POLICY "ea_categorys_authenticated_write"
 -- increment_call_count_by_path 由中间件以匿名调用者身份触发（页面/接口计数），
 -- 必须改为函数属主身份执行，否则被上面的 RLS 写策略拦截、计数静默失效；
 -- SECURITY DEFINER 必须固定 search_path，防止 search_path 劫持提权
-ALTER FUNCTION public.increment_call_count SECURITY DEFINER;
-ALTER FUNCTION public.increment_call_count SET search_path = public;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'increment_call_count'
+  ) THEN
+    ALTER FUNCTION public.increment_call_count SECURITY DEFINER;
+    ALTER FUNCTION public.increment_call_count SET search_path = public;
+  END IF;
+END $$;
+
 ALTER FUNCTION public.increment_call_count_by_path SECURITY DEFINER;
 ALTER FUNCTION public.increment_call_count_by_path SET search_path = public;
