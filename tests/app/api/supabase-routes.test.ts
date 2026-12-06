@@ -14,15 +14,20 @@ import { GET as hitokoto } from "@/app/api/hitokoto/route";
 //   2) supabase.from(t).select(c).eq(k,v).limit(1).single()
 //   3) supabase.rpc(name, params)
 // 链式对象自身要可 await（带 then），否则解构 { data, error } 拿不到值
-const { supabase } = vi.hoisted(() => ({
-  supabase: {
+const { supabase, getSupabaseServerClient } = vi.hoisted(() => {
+  const supabase = {
     from: vi.fn(),
     rpc: vi.fn(),
-  },
-}));
+  };
+
+  return {
+    supabase,
+    getSupabaseServerClient: vi.fn(async () => supabase),
+  };
+});
 
 vi.mock("@/lib/supabase/server", () => ({
-  getSupabaseServerClient: async () => supabase,
+  getSupabaseServerClient,
 }));
 
 /** 造一条链式查询，最终 resolve 到 result */
@@ -71,6 +76,7 @@ const INTERNAL = [
 ];
 
 beforeEach(() => {
+  getSupabaseServerClient.mockClear();
   supabase.from.mockReset();
   supabase.rpc.mockReset();
 });
@@ -335,6 +341,7 @@ describe("B7 RPC 无结果时遵守响应体契约", () => {
 
     expect(b.code).toBe(500);
     expect(b.msg).toContain("author");
+    expect(getSupabaseServerClient).not.toHaveBeenCalled();
     expect(supabase.rpc).not.toHaveBeenCalled();
   });
 

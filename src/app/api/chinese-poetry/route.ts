@@ -20,7 +20,6 @@ const MAX_AUTHOR_LENGTH = 20;
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await getSupabaseServerClient();
     // 解析 URL 查询参数
     const searchParams = request.nextUrl.searchParams;
     const author = searchParams.get("author");
@@ -34,6 +33,8 @@ export async function GET(request: NextRequest) {
         ),
       );
     }
+
+    const supabase = await getSupabaseServerClient();
 
     // 调用接口
     const { data, error } = await supabase.rpc("get_random_chinese_poetry", {
