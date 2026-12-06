@@ -82,6 +82,7 @@ const ClientComponent: FC<ClientComponentProps> = ({ title }) => {
                   void copy(url);
                 }}
               >
+                {/* 动态像素宽度无法用 Tailwind 静态类表达，属 AGENTS.md 约束 3 的已知例外（与 GridReveal 内部 aspectRatio 同类） */}
                 <GridReveal
                   alt={title}
                   aspect={params.width / params.height}
