@@ -41,11 +41,11 @@ export const metadata: Metadata = {
   openGraph: {
     title: process.env.NEXT_PUBLIC_APP_NAME,
     description: process.env.NEXT_PUBLIC_APP_DESC,
-    url: process.env.NEXT_PUBLIC_APP_URL,
+    url: "/",
     siteName: process.env.NEXT_PUBLIC_APP_NAME,
     images: [
       {
-        url: `${process.env.NEXT_PUBLIC_APP_URL}/opengraph-image`,
+        url: "/opengraph-image",
         width: 1200,
         height: 630,
       },
@@ -58,9 +58,9 @@ export const metadata: Metadata = {
     title: process.env.NEXT_PUBLIC_APP_NAME,
     description: process.env.NEXT_PUBLIC_APP_DESC,
     creator: "baiwumm",
-    images: [`${process.env.NEXT_PUBLIC_APP_URL}/opengraph-image`],
+    images: ["/opengraph-image"],
   },
-  manifest: `${process.env.NEXT_PUBLIC_APP_URL}/manifest.json`,
+  manifest: "/manifest.json",
   // 站点所有权验证：GSC + Bing Webmaster Tools（Next 按 verification 字段生成对应 <meta>）
   verification: {
     google: "4YBtBTmg5H9MGoyvCmvEeJx8viyBPjLnK4INCHT9SQs",
