@@ -27,13 +27,13 @@
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase 项目地址 | 所有接口 500 |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 公开 publishable key（`sb_publishable_` 新格式，进前端 bundle） | 所有接口 500 |
 
-> **登录与权限模型（2026-11 起）**：注册已在 Supabase Dashboard 关闭
+> **登录与权限模型**：注册已在 Supabase Dashboard 关闭
 > （Authentication → Sign In / Providers → Email → 取消 *Allow new users
 > to sign up*），账号仅通过 Authentication → Users → **Add user** 添加，
-> 「已登录」即受信任（可进 `/admin`、可写接口）；`ADMIN_EMAILS` 白名单已
-> 移除，RLS 写策略放行 `authenticated` 角色（见 `supabase/rls.sql`，
-> 2026-11 已在线上库执行）。未受邀的第三方账号 OAuth 登录会被 Supabase
-> 以 `signup_disabled` 拒绝、不会入库，登录页会给出提示。
+> 「已登录」即受信任（可进 `/admin`、可写接口）；不使用 `ADMIN_EMAILS` 白名单，
+> RLS 写策略放行 `authenticated` 角色（见 `supabase/rls.sql`，线上库已执行）。
+> 未受邀的第三方账号 OAuth 登录会被 Supabase 以 `signup_disabled` 拒绝、不会入库，
+> 登录页会给出提示。
 >
 > 另有两个**本地运维变量**：`DATABASE_URL`（psql/node 直连改库）与
 > `SUPABASE_SECRET_KEY`（`sb_secret_` 密钥，可调 Auth Admin API 批量管理
@@ -109,25 +109,23 @@ pnpm exec release-it 3.1.0         # 自定义版本号
 
 release-it 一次性完成 版本号 bump → openapi.yaml 同步（after:bump hook）→ CHANGELOG.md →
 Release 提交 → annotated tag `v*` → 推送 main 与 tag。tag 推上远端即触发 `release.yml`
-做校验、四道门禁复检并创建 GitHub Release。全程**无需 GITHUB_TOKEN**（github 插件已移除）。
+做校验、四道门禁复检并创建 GitHub Release。全程**无需 GITHUB_TOKEN**。
 
 ### 发版相关约定
 
-- **tag 自 v2.10.0 起带 v 前缀**（`.release-it.json` 的 `git.tagName: "v${version}"` 锁定；
-  历史 35 个 tag 与 34 个 Release 已完成迁移，一次性脚本已移除）。
+- **tag 统一带 v 前缀**（`.release-it.json` 的 `git.tagName: "v${version}"` 锁定）。
 - **`public/openapi.yaml` 的 `info.version` 不用手改**：`.release-it.json` 的 `after:bump`
   hook 会读 bump 后的 `package.json` 自动写入并纳入 Release 提交
   （`scripts/sync-openapi-version.mjs`，找不到 version 行即中止发版）。
 - **Actions secrets**（build 预检需要，均为前端公开值）：
   `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`、`NEXT_PUBLIC_APP_URL`
   （生产域名 `https://api.baiwumm.com`，供 sitemap/metadata 等构建期内联；
-  2026-11 起由 ANON_KEY 迁移为 PUBLISHABLE_KEY，旧 secret 需从 GitHub/Vercel 移除）。
+  只配置 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`，不要配置 `ANON_KEY`）。
 - **发版推送必须本地做**：main ruleset 要求 `Lint / Typecheck / Test` 必需检查，而 GITHUB_TOKEN
   触发的推送不会连带运行任何 workflow（该检查永远出不来），个人仓库 ruleset 又无法把 GitHub Actions
   加进 bypass 名单——所以 release-it 推 main 必须用 owner 身份在本地完成（owner 有 bypass always）。
   `release.yml` 只做不涉及推 main 的部分；创建 GitHub Release 是 API 调用，不受 ruleset 限制。
-  Release 提交作者为本地 git 配置的 owner（不再由 `github-actions[bot]` 产生）；`concurrency: release-*` 按 tag 隔离。
-  （旧 workflow_dispatch 让 release-it 在 CI 里用 GITHUB_TOKEN 直接推 main，ruleset 上线后必被拒，已废弃。）
+  Release 提交作者为本地 git 配置的 owner；`concurrency: release-*` 按 tag 隔离。
 
 ## 仓库治理（GitHub 侧配置）
 
@@ -152,12 +150,12 @@ gh api repos/baiwumm/EasyAPI/rulesets/<id> --jq '.rules'
 ## 构建产物注意
 
 - `src/app/page.tsx` 是 ISR（`revalidate = 300`），后台保存接口/分类后会
-  `revalidatePath('/')`，变更最迟在下次访问时生效（F2 已修）。
-- `src/app/bing-wallpaper/page.tsx` 是 ISR 24h。`getBingWallpaper()` 已在返回前
-  校验地址可解析且带 id，Bing 改返回结构时走缓存兜底不会缓存坏数据（C9 已修）。
-- `supabase/rls.sql` 不在构建流程内：2026-11 已在线上库执行过；后续变更
-  用本地 `psql "$DATABASE_URL" -f supabase/rls.sql` 直连执行（见
-  「Agent 运维指令」），无需开 Dashboard。
+  `revalidatePath('/')`，变更最迟在下次访问时生效。
+- `src/app/bing-wallpaper/page.tsx` 是 ISR 24h。`getBingWallpaper()` 在返回前
+  校验地址可解析且带 id，Bing 改返回结构时走缓存兜底不会缓存坏数据。
+- `supabase/rls.sql` 不在构建流程内，线上库已执行；后续变更用本地
+  `psql "$DATABASE_URL" -f supabase/rls.sql` 直连执行（见「Agent 运维指令」），
+  无需开 Dashboard。
 - 字体分片产物（78 个 woff2 分片 + `src/app/maple-mono-cn.css`）已随仓库提交，
   只有换字体才需要重跑 `pnpm split-font`。重跑前要手动补 cn-font-split 的原生 DLL
   ——pnpm 会拦 postinstall 下载，npm 包版本（7.4.3）又落后于 GitHub release

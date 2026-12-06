@@ -35,7 +35,7 @@ src/
 ├── enums/                # enum-plus 枚举（入口 index.ts）
 └── typings/              # 全局类型（index.ts；table-types.ts 禁改，见下）
 tests/                    # 镜像 src 结构，*.test.ts；eslint 已忽略，但必须过 tsc
-supabase/rls.sql          # RLS 策略（2026-11 已在线上库执行；变更/核对用本地 .env 的 DATABASE_URL 直连，见 docs/deployment.md「Agent 运维指令」）
+supabase/rls.sql          # RLS 策略（线上库已执行；变更/核对用本地 .env 的 DATABASE_URL 直连，见 docs/deployment.md「Agent 运维指令」）
 public/openapi.yaml       # 手工维护的 OpenAPI 3.1（/docs 数据源；版本号发版时自动同步）
 ```
 
@@ -44,7 +44,7 @@ public/openapi.yaml       # 手工维护的 OpenAPI 3.1（/docs 数据源；版�
 1. **HeroUI v3 API（CRITICAL）**：不要套用 v2 记忆里的模式——`<HeroUIProvider>`、`@heroui/theme`、扁平 props 均已废弃。本项目不需要 Provider，组件用 `<Card>` / `<Card.Header>` 这类 **compound 子组件**组合；组件一律从 `@heroui/react` 导入，禁止安装或 import 子包。
 2. **UI 只用 HeroUI 构建**：禁止引入其他 UI 库；禁止用 div+CSS 模拟 HeroUI 已有组件（Modal、Dropdown 等）。语义变体用 `primary` / `secondary` / `tertiary` / `danger` / `ghost` / `outline`，不用原始颜色；事件优先 `onPress` 而非 `onClick`。
 3. **样式只用 Tailwind CSS**：禁止内联样式或 CSS-in-JS；主题走 CSS 变量 + `oklch`（亮暗由 next-themes 切换），`globals.css` 里 `@import 'tailwindcss'` 必须在 `@heroui/styles` 之前。
-4. **客户端数据获取必须走 SWR**（封装见 `src/hooks/use-swr.ts`）；带查询参数的页面一律 `useCommittedParams` + `[pathname, params]` 作为 key（详见 `docs/audit-2026-10.md` 的 D2）。
+4. **客户端数据获取必须走 SWR**（封装见 `src/hooks/use-swr.ts`）；带查询参数的页面一律 `useCommittedParams` + `[pathname, params]` 作为 key（细则见 `docs/code-standards.md`）。
 5. **Supabase 操作必须经过 RLS**。
 6. **新增 API 页面**：`index.tsx`（server component 数据获取 + 布局）+ `ClientComponent.tsx`（'use client' 交互），并同步补 `public/openapi.yaml`（细则见 `docs/api-docs.md`）。
 7. **改 `src/lib` 与 `src/app/api` 逻辑必须配套 `tests/` 下同名路径的测试**（细则见 `docs/code-standards.md`）。
@@ -53,7 +53,7 @@ public/openapi.yaml       # 手工维护的 OpenAPI 3.1（/docs 数据源；版�
 
 ## 禁止修改的文件
 
-`src/typings/table-types.ts`、`eslint.config.mjs`、`next.config.ts`。确需改动时**先提问等人工裁决**，不得擅自修改。`src/lib/supabase/*.ts` 已放开，但改动须谨慎并配套测试。
+`src/typings/table-types.ts`、`eslint.config.mjs`、`next.config.ts`。确需改动时**先提问等人工裁决**，不得擅自修改。`src/lib/supabase/*.ts` 可修改，但须谨慎并配套测试。
 
 ## 提交前门禁
 
@@ -96,4 +96,3 @@ public/openapi.yaml       # 手工维护的 OpenAPI 3.1（/docs 数据源；版�
 | 贡献流程、行为准则、安全问题上报 | `CONTRIBUTING.md` / `CODE_OF_CONDUCT.md` / `SECURITY.md` |
 | 改库 / 管理用户 / 密钥运维（免人工 Dashboard） | `docs/deployment.md` 的「Agent 运维指令」 |
 | 升级依赖前 | `docs/upgrades.md` |
-| 查某处为什么这么改 | `docs/audit-2026-10.md` |
