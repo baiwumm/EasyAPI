@@ -41,28 +41,34 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const avatarId = AVATAR_PATH.exec(parsed.pathname)?.[1];
+    const avatarId = Number(AVATAR_PATH.exec(parsed.pathname)?.[1]);
 
     if (
       parsed.origin !== ALLOWED_ORIGIN ||
       parsed.username ||
       parsed.password ||
-      !avatarId
+      !Number.isSafeInteger(avatarId) ||
+      avatarId <= 0
     ) {
       return NextResponse.json(
         responseMessage(null, "仅支持代理 GitHub 头像地址", RESPONSE.ERROR),
       );
     }
 
-    // 只从白名单域名、数字 ID 与白名单数值查询参数重建 URL
-    const query = new URLSearchParams();
-    const version = parsed.searchParams.get("v");
-    const size = parsed.searchParams.get("s");
+    // 主机固定，路径只使用数字 ID；查询参数也只接受数字，避免用户输入改变 URL 结构
+    const upstreamUrl = new URL(`/u/${avatarId}`, ALLOWED_ORIGIN);
+    const versionRaw = parsed.searchParams.get("v");
+    const sizeRaw = parsed.searchParams.get("s");
+    const version = Number(versionRaw);
+    const size = Number(sizeRaw);
 
-    if (version && /^\d+$/.test(version)) query.set("v", version);
-    if (size && /^\d+$/.test(size)) query.set("s", size);
+    if (versionRaw && Number.isSafeInteger(version) && version >= 0) {
+      upstreamUrl.searchParams.set("v", String(version));
+    }
+    if (sizeRaw && Number.isSafeInteger(size) && size >= 0) {
+      upstreamUrl.searchParams.set("s", String(size));
+    }
 
-    const upstreamUrl = `${ALLOWED_ORIGIN}/u/${avatarId}${query.size ? `?${query}` : ""}`;
     const upstream = await fetch(upstreamUrl, {
       // 禁止跟随重定向，避免白名单主机跳转到内网地址
       redirect: "error",

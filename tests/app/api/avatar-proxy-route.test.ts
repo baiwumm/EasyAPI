@@ -65,7 +65,7 @@ describe("GET /api/avatar-proxy", () => {
     expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([
       ...IMAGE_BYTES,
     ]);
-    expect(upstreamFetch).toHaveBeenCalledWith(target, {
+    expect(upstreamFetch).toHaveBeenCalledWith(new URL(target), {
       redirect: "error",
       signal: expect.any(AbortSignal),
     });
@@ -84,7 +84,7 @@ describe("GET /api/avatar-proxy", () => {
     await GET(req(`?url=${encodeURIComponent(target)}`));
 
     expect(upstreamFetch).toHaveBeenCalledWith(
-      "https://avatars.githubusercontent.com/u/1?v=4&s=128",
+      new URL("https://avatars.githubusercontent.com/u/1?v=4&s=128"),
       expect.anything(),
     );
   });

@@ -22,7 +22,11 @@ export const metadata = createPageMetadata(seo);
 export default function ColdFact() {
   return (
     <ToolPage seo={seo}>
-      <QuoteWorld formWhoField="source" fromField="category" title={seo.title} />
+      <QuoteWorld
+        formWhoField="source"
+        fromField="category"
+        title={seo.title}
+      />
     </ToolPage>
   );
 }
