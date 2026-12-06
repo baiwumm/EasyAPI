@@ -18,7 +18,7 @@ AI agents 在本仓库工作的入口规范。本文件只放「不看就会踩�
 | Lint 检查 / 自动修复 | `pnpm lint` / `pnpm lint:fix` |
 | 运行测试 | `pnpm test`（watch：`pnpm test:watch`） |
 | 启动生产服务 | `pnpm start` |
-| 发布 | `pnpm release`（release-it + conventional-changelog） |
+| 发布 | `pnpm release`（release-it + conventional-changelog；**本地执行**，tag 触发 CI 校验并发 Release） |
 
 ## Architecture
 
@@ -60,11 +60,27 @@ public/openapi.yaml       # 手工维护的 OpenAPI 3.1（/docs 数据源；版�
 四道全绿才能提交，任一不过不要提：`pnpm lint`（以 0 warning 为准）、`pnpm typecheck`、`pnpm test`、`pnpm build`。细则见 `docs/code-standards.md`。
 
 - `pnpm build` 需要 env：没有 `.env.local` 时会在 `/api/*` 与页面预渲染阶段报 `@supabase/ssr: Your project's URL and API key are required`，先按 `.env.example` 复制一份（`.env.*` 已被 gitignore）。
-- CI 兜底：push(main)/PR 自动跑 lint/typecheck/test；发版走 Release workflow（手动触发，四道预检全绿后 release-it 一键发版）。细则见 `docs/deployment.md` 的「CI 与自动发版」。
+- CI 兜底：push(main)/PR 自动跑 lint/typecheck/test；发版在本地 `pnpm release`（owner 身份推 main，绕过 ruleset），tag 触发 Release workflow 做校验 / 四道复检并创建 GitHub Release。细则见 `docs/deployment.md` 的「CI 与自动发版」。
+
+## 提交信息规范
+
+所有项目提交（含本文档所属仓库）统一遵循 `ai-commit-trailer` skill：
+
+- 提交信息用 Conventional Commits（feat / fix / docs / test / chore / refactor，scope 用目录或模块名）。
+- **AI 参与**的提交必须带 trailer：正文后空一行追加连续 trailer 块，`Co-authored-by` 与
+  `Assisted-by` **各自独占一行**；`Co-authored-by` 只写产品名与 registry 邮箱（模型名不进这里），
+  模型名只进 `Assisted-by` 的 `host:model`；纯人工改动不加 trailer。
+- 具体写法、身份表与校验流程以 `ai-commit-trailer` skill 为唯一规范，本文不重复其定义；身份按
+  实际运行本次会话的产品匹配其 `references/agents.json`，不得照抄其它产品。
+- 提交前用该 skill 的 `normalize.mjs check --message <文件>` 自检，exit 0 才算通过（`fix --write`
+  可自动归位 trailer）。
 
 ## Windows 本地坑
 
-- **lint 冒出上万条 `Delete ␍`**：本机 `core.autocrlf=true` 把 LF 检出成 CRLF 所致，判 lint 是否干净看**去掉 `prettier/prettier` 后还剩几条**。
+- **lint 冒出上万条 `Delete ␍`**：本机 `core.autocrlf=true` 把 LF 检出成 CRLF 所致
+  （仓库已加 `.gitattributes`（`* text=auto eol=lf`）从源头修；老工作区需
+  `git add --renormalize .` 后提交一次才能真正落地）。判 lint 是否干净看
+  **去掉 `prettier/prettier` 后还剩几条**：`pnpm exec eslint src -f json` 过滤即可。
 - **`src/app/opengraph-image.tsx` 的 img 告警**：Windows 平台误报（CI 判定正常且该文件本就被规则豁免），忽略即可；**不要加** `eslint-disable @next/next/no-img-element`（CI 会报 unused）。GridReveal 的行级豁免是真命中，保留。
 - 其余踩坑按主题查：password-strength 测试词库 → `docs/code-standards.md`；HeroUI `render` 用法 → `docs/ai-tooling.md`；换字体补原生 DLL → `docs/deployment.md`。
 
@@ -76,7 +92,8 @@ public/openapi.yaml       # 手工维护的 OpenAPI 3.1（/docs 数据源；版�
 | 改 `/api/*` 前后 | `docs/api-docs.md` |
 | 写代码前 / 提交前 | `docs/code-standards.md` |
 | 查 HeroUI 用法、Skill、MCP | `docs/ai-tooling.md` |
-| 部署、环境变量、发版 | `docs/deployment.md` |
+| 部署、环境变量、发版、仓库治理 | `docs/deployment.md` |
+| 贡献流程、行为准则、安全问题上报 | `CONTRIBUTING.md` / `CODE_OF_CONDUCT.md` / `SECURITY.md` |
 | 改库 / 管理用户 / 密钥运维（免人工 Dashboard） | `docs/deployment.md` 的「Agent 运维指令」 |
 | 升级依赖前 | `docs/upgrades.md` |
 | 查某处为什么这么改 | `docs/audit-2026-10.md` |

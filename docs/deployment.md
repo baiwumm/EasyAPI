@@ -10,6 +10,11 @@
 自托管同样可行，只需保证 Node 环境可跑 `pnpm build && pnpm start`，
 并补齐下方的服务端变量（`NEXT_PUBLIC_SUPABASE_*` 缺失时接口直接不可用）。
 
+> **Vercel 环境变量三个环境都要配**：Production / Preview / Development 勾选同一批
+> `NEXT_PUBLIC_*` 公开变量。Preview 漏配时，PR 预览部署会在 `/api/*` 与页面预渲染阶段报
+> `@supabase/ssr: Your project's URL and API key are required` 直接构建失败（生产不受影响），
+> 表现为所有 PR 的 Vercel 检查都红、而本地带 `.env.local` 的 `pnpm build` 全绿。
+
 ## 环境变量清单
 
 `.env.example` 是唯一权威来源，下面是逐项说明与缺失时的表现。
@@ -82,19 +87,28 @@ secrets、Supabase Dashboard 的 OAuth provider 配置与 Redirect URLs 白名�
 
 ## CI 与自动发版
 
-仓库有两个 GitHub Actions workflow（`.github/workflows/`）：
+仓库有三个 GitHub Actions workflow（`.github/workflows/`）：
 
 | workflow | 触发 | 内容 |
 |---|---|---|
 | `ci.yml` | push(main) / PR | `lint` + `typecheck` + `test` 三道门禁，轻量回归拦截；生产构建交给 Vercel |
-| `release.yml` | 手动（workflow_dispatch） | 同上三道门禁 + `build` 预检，全绿后 release-it 完成 版本号 → openapi.yaml 同步 → CHANGELOG.md → Release 提交 → tag → GitHub Release，推上 main 后 Vercel 自动跟随部署 |
+| `dependabot-auto-merge.yml` | dependabot PR | 非 major 更新直接开 GitHub 原生 auto-merge；是否真合仍由 ruleset 的必需检查决定 |
+| `release.yml` | push tag `v*` | 本地 `pnpm release` 打出 tag 后触发：校验 tag 落在 main 且版本一致 → lint / typecheck / test / build 复检 → 取 CHANGELOG 对应段落创建 GitHub Release |
 
-### 触发发版（二选一）
+### 触发发版（本地一条命令）
 
-- GitHub Actions 页面 → Release → Run workflow：选 patch / minor / major，或直接填自定义版本号；
-- 命令行：`gh workflow run release.yml -f bump=minor`（自定义版本号用 `-f version=2.10.0`，容忍 `v` 前缀写法）。
+发版动作全部在本地完成（为什么必须本地，见下方「发版相关约定」最后一条）：
 
-本地 `pnpm release` 仍可用（需本地 `GITHUB_TOKEN`），与 CI 共用 `.release-it.json`，行为一致。
+```bash
+pnpm release                       # patch
+pnpm exec release-it minor         # minor
+pnpm exec release-it major         # major
+pnpm exec release-it 3.1.0         # 自定义版本号
+```
+
+release-it 一次性完成 版本号 bump → openapi.yaml 同步（after:bump hook）→ CHANGELOG.md →
+Release 提交 → annotated tag `v*` → 推送 main 与 tag。tag 推上远端即触发 `release.yml`
+做校验、四道门禁复检并创建 GitHub Release。全程**无需 GITHUB_TOKEN**（github 插件已移除）。
 
 ### 发版相关约定
 
@@ -107,8 +121,32 @@ secrets、Supabase Dashboard 的 OAuth provider 配置与 Redirect URLs 白名�
   `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`、`NEXT_PUBLIC_APP_URL`
   （生产域名 `https://api.baiwumm.com`，供 sitemap/metadata 等构建期内联；
   2026-11 起由 ANON_KEY 迁移为 PUBLISHABLE_KEY，旧 secret 需从 GitHub/Vercel 移除）。
-- Release workflow 用 `GITHUB_TOKEN`（`contents: write`）推送提交与 tag 并创建 Release，
-  提交作者为 `github-actions[bot]`；`concurrency: release` 保证同时只有一个发版流程。
+- **发版推送必须本地做**：main ruleset 要求 `Lint / Typecheck / Test` 必需检查，而 GITHUB_TOKEN
+  触发的推送不会连带运行任何 workflow（该检查永远出不来），个人仓库 ruleset 又无法把 GitHub Actions
+  加进 bypass 名单——所以 release-it 推 main 必须用 owner 身份在本地完成（owner 有 bypass always）。
+  `release.yml` 只做不涉及推 main 的部分；创建 GitHub Release 是 API 调用，不受 ruleset 限制。
+  Release 提交作者为本地 git 配置的 owner（不再由 `github-actions[bot]` 产生）；`concurrency: release-*` 按 tag 隔离。
+  （旧 workflow_dispatch 让 release-it 在 CI 里用 GITHUB_TOKEN 直接推 main，ruleset 上线后必被拒，已废弃。）
+
+## 仓库治理（GitHub 侧配置）
+
+这些配置不在代码里，改动用 `gh api` 直连，**不要只在网页点**（下次核对时以本节为准）。
+
+| 项 | 现状 |
+|---|---|
+| Ruleset `main` | 禁删除、禁强推；必需检查 `Lint / Typecheck / Test`；维护者（bypass `always`）可直接推 |
+| 合并 | squash / merge / rebase 全开；合并后自动删分支；auto-merge 与 update branch 可用 |
+| 安全 | Dependabot alerts + 自动安全更新、CodeQL（default setup，weekly）、Secret scanning + push protection、私密漏洞报告 全开 |
+| 社区 | Issues + Discussions 开；Wiki 关；`SECURITY.md` / `CONTRIBUTING.md` / `CODE_OF_CONDUCT.md` / 模板齐全 |
+| 行尾 | `.gitattributes` 强制 LF，覆盖 Windows 的 `core.autocrlf=true` |
+
+改 ruleset 的必需检查名时要与 `ci.yml` 里的 `jobs.<id>.name` 对齐，否则 PR 会永远等一个不存在的检查。
+核对命令：
+
+```bash
+gh api repos/baiwumm/EasyAPI/rulesets --jq '.[].id'
+gh api repos/baiwumm/EasyAPI/rulesets/<id> --jq '.rules'
+```
 
 ## 构建产物注意
 

@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
-
 import QuoteWorld from "@/components/QuoteWorld";
+import ToolPage from "@/components/ToolPage";
+import { createPageMetadata } from "@/lib/seo";
 
 /*
  * @Author: 白雾茫茫丶<baiwumm.com>
@@ -10,12 +10,19 @@ import QuoteWorld from "@/components/QuoteWorld";
  * @Description: 今日诗词
  */
 
-export const metadata: Metadata = {
+const seo = {
   title: "今日诗词",
+  description:
+    "今日诗词：每天推荐一句诗词并附出处与作者，一天内结果不变，适合日记、签名档与每日打卡场景。",
+  path: "/diary-poetry",
 };
+
+export const metadata = createPageMetadata(seo);
 
 export default function DiaryPoetry() {
   return (
-    <QuoteWorld formWhoField="author" fromField="origin" title="今日诗词" />
+    <ToolPage seo={seo}>
+      <QuoteWorld formWhoField="author" fromField="origin" title={seo.title} />
+    </ToolPage>
   );
 }

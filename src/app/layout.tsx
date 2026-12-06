@@ -12,7 +12,9 @@ import Provider from "./Provider";
 import { GoogleUtilities, MicrosoftClarity } from "@/components/Analytics";
 import Footer from "@/components/Footer";
 import FullLoading from "@/components/FullLoading";
+import JsonLd from "@/components/JsonLd";
 import { AUTHOR_HANDLE } from "@/lib/author";
+import { createSiteJsonLd } from "@/lib/seo";
 import pkg from "#/package.json";
 
 export const metadata: Metadata = {
@@ -25,6 +27,10 @@ export const metadata: Metadata = {
   },
   description: process.env.NEXT_PUBLIC_APP_DESC,
   keywords: process.env.NEXT_PUBLIC_APP_KEYWORDS,
+  // 首页自引用 canonical（子页由各自 metadata 提供，见 lib/seo.ts）
+  alternates: {
+    canonical: "/",
+  },
   authors: [{ name: AUTHOR_HANDLE, url: pkg.author.url }],
   creator: AUTHOR_HANDLE,
   publisher: AUTHOR_HANDLE,
@@ -55,6 +61,13 @@ export const metadata: Metadata = {
     images: [`${process.env.NEXT_PUBLIC_APP_URL}/opengraph-image`],
   },
   manifest: `${process.env.NEXT_PUBLIC_APP_URL}/manifest.json`,
+  // 站点所有权验证：GSC + Bing Webmaster Tools（Next 按 verification 字段生成对应 <meta>）
+  verification: {
+    google: "4YBtBTmg5H9MGoyvCmvEeJx8viyBPjLnK4INCHT9SQs",
+    other: {
+      "msvalidate.01": "6DEA985B20CA4A215DAC4EA659011A8A",
+    },
+  },
 };
 
 export default function RootLayout({
@@ -70,6 +83,8 @@ export default function RootLayout({
           content={process.env.NEXT_PUBLIC_APP_NAME}
           name="apple-mobile-web-app-title"
         />
+        {/* 站点级结构化数据（Organization + WebSite）：此前全站零 JSON-LD */}
+        <JsonLd schema={createSiteJsonLd()} />
         {/* Google 统计 */}
         <GoogleUtilities />
         {/* 微软统计 */}
