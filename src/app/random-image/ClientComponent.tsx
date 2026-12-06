@@ -101,7 +101,7 @@ const ClientComponent: FC<ClientComponentProps> = ({ title }) => {
         <div className="flex items-center gap-2 flex-wrap">
           <NumberField
             aria-label="生成的数量"
-            maxValue={50}
+            maxValue={20}
             minValue={1}
             value={count}
             onChange={setCount}
@@ -115,7 +115,7 @@ const ClientComponent: FC<ClientComponentProps> = ({ title }) => {
 
           <NumberField
             aria-label="生成大小"
-            maxValue={512}
+            maxValue={1024}
             minValue={16}
             value={size}
             onChange={setSize}

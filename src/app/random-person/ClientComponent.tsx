@@ -130,7 +130,7 @@ const ClientComponent: FC<ClientComponentProps> = ({ title }) => {
           </Select>
           <NumberField
             aria-label="生成的数量"
-            maxValue={50}
+            maxValue={20}
             minValue={1}
             value={count}
             onChange={setCount}

@@ -96,7 +96,7 @@ const ClientComponent: FC<ClientComponentProps> = ({ title }) => {
               unit: "centimeter",
               unitDisplay: "narrow",
             }}
-            maxValue={1000}
+            maxValue={300}
             minValue={1}
             value={height}
             onChange={setHeight}
