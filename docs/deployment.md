@@ -9,6 +9,7 @@
 
 自托管同样可行，只需保证 Node 环境可跑 `pnpm build && pnpm start`，
 并补齐下方的服务端变量（`NEXT_PUBLIC_SUPABASE_*` 缺失时接口直接不可用）。
+前置代理必须覆写 `x-forwarded-for`，否则 `password-strength` 限流可被伪造头绕过。
 
 > **Vercel 环境变量三个环境都要配**：Production / Preview / Development 勾选同一批
 > `NEXT_PUBLIC_*` 公开变量。Preview 漏配时，PR 预览部署会在 `/api/*` 与页面预渲染阶段报
@@ -43,7 +44,7 @@
 
 | 变量 | 用途 | 缺失时 |
 |---|---|---|
-| `NEXT_PUBLIC_APP_URL` | 站点域名 | `layout.tsx` / `sitemap.ts` / `robots.ts` 有 fallback `https://api.baiwumm.com`；**`login/ClientComponent.tsx` 的 OAuth `redirectTo` 没有 fallback，会让 Google/GitHub 登录直接失败** |
+| `NEXT_PUBLIC_APP_URL` | 站点域名 | `layout.tsx（含 OG/Twitter/manifest）` / `sitemap.ts` / `robots.ts` 有 fallback `https://api.baiwumm.com`；**`login/ClientComponent.tsx` 的 OAuth `redirectTo` 没有 fallback，会让 Google/GitHub 登录直接失败** |
 | `NEXT_PUBLIC_APP_NAME` | 站点名 | 标题模板出现字面 `undefined` |
 | `NEXT_PUBLIC_APP_TITLE` | 站点标题 | OG 图有 fallback，metadata 无 |
 | `NEXT_PUBLIC_APP_DESC` | 站点描述 | metadata 为空 |
