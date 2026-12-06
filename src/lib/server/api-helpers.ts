@@ -14,9 +14,11 @@ type Supabase = SupabaseClient<any, "public", any>;
  * 全部取不到时回退固定字符串，让限流等场景仍有稳定 key 可用
  */
 export function getClientIp(request: NextRequest): string {
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
   const forwarded = request.headers.get("x-forwarded-for");
 
   return (
+    vercelForwarded?.split(",")[0]?.trim() ||
     forwarded?.split(",")[0]?.trim() ||
     request.headers.get("x-real-ip") ||
     request.headers.get("cf-connecting-ip") ||

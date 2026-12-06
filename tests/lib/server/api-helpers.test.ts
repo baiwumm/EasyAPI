@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { NextRequest } from "next/server";
+
 import { RESPONSE } from "@/enums";
 import {
   dbErrorResponse,
+  getClientIp,
   ilikeOr,
   randomTextResponse,
   textResponse,
@@ -30,6 +33,58 @@ async function readJson(res: Response) {
     timestamp: number;
   };
 }
+
+describe("getClientIp", () => {
+  const request = (headers: Record<string, string>) =>
+    new NextRequest("http://x/api/password-strength", { headers });
+
+  it("优先使用 Vercel 提供的转发头", () => {
+    expect(
+      getClientIp(
+        request({
+          "x-vercel-forwarded-for": "203.0.113.10",
+          "x-forwarded-for": "198.51.100.20",
+          "x-real-ip": "192.0.2.30",
+        }),
+      ),
+    ).toBe("203.0.113.10");
+  });
+
+  it("Vercel 转发头包含链时取第一段并去除空格", () => {
+    expect(
+      getClientIp(
+        request({
+          "x-vercel-forwarded-for": " 203.0.113.10 , 198.51.100.20",
+          "x-forwarded-for": "192.0.2.30",
+        }),
+      ),
+    ).toBe("203.0.113.10");
+  });
+
+  it("没有 Vercel 转发头时回退 x-forwarded-for 首段", () => {
+    expect(
+      getClientIp(
+        request({
+          "x-forwarded-for": "198.51.100.20, 192.0.2.30",
+          "x-real-ip": "203.0.113.10",
+        }),
+      ),
+    ).toBe("198.51.100.20");
+  });
+
+  it("没有转发头时依次回退 x-real-ip / cf-connecting-ip", () => {
+    expect(getClientIp(request({ "x-real-ip": "203.0.113.10" }))).toBe(
+      "203.0.113.10",
+    );
+    expect(getClientIp(request({ "cf-connecting-ip": "192.0.2.30" }))).toBe(
+      "192.0.2.30",
+    );
+  });
+
+  it("所有头都缺失时返回 anonymous", () => {
+    expect(getClientIp(request({}))).toBe("anonymous");
+  });
+});
 
 describe("textResponse", () => {
   it("以 text/plain 直出正文，不套响应壳", async () => {
