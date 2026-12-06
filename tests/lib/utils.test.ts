@@ -74,8 +74,13 @@ describe("sanitizeLikeKeyword", () => {
   it("混合输入时只删语法字符，不动其它内容", () => {
     expect(sanitizeLikeKeyword("a,b(c)")).toBe("abc");
     expect(sanitizeLikeKeyword("粤A")).toBe("粤A");
-    // 顺序是先删 , ( ) " \ 再转义 % _
     expect(sanitizeLikeKeyword("a,%")).toBe("a\\%");
+  });
+
+  it("反斜杠与通配符相邻时仍完整净化，不漏转义", () => {
+    expect(sanitizeLikeKeyword("\\%\\_")).toBe("\\%\\_");
+    expect(sanitizeLikeKeyword("a\\%b\\_c")).toBe("a\\%b\\_c");
+    expect(sanitizeLikeKeyword("\\\\%")).toBe("\\%");
   });
 });
 

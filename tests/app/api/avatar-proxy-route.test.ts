@@ -35,6 +35,11 @@ describe("GET /api/avatar-proxy", () => {
     "https://evil.com/a.png", // 其他域名
     "https://avatars.githubusercontent.com.evil.com/a.png", // 仿冒后缀域名
     "https://github.com/u/1.png", // GitHub 主站（非头像域名）
+    "https://user:pass@avatars.githubusercontent.com/u/1.png", // URL 用户信息
+    "https://avatars.githubusercontent.com:444/u/1.png", // 非默认端口
+    "https://avatars.githubusercontent.com./u/1.png", // 尾点域名
+    "https://avatars.githubusercontent.com//evil.com/u/1.png", // 双斜杠路径
+    "https://avatars.githubusercontent.com/u/1/extra", // 非头像路径
   ])("非白名单地址 %s 拒绝代理（SSRF 防护）", async (target) => {
     const res = await GET(req(`?url=${encodeURIComponent(target)}`));
     const body = await res.json();
@@ -60,7 +65,28 @@ describe("GET /api/avatar-proxy", () => {
     expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([
       ...IMAGE_BYTES,
     ]);
-    expect(upstreamFetch).toHaveBeenCalledWith(target, expect.anything());
+    expect(upstreamFetch).toHaveBeenCalledWith(target, {
+      redirect: "error",
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it("仅保留白名单数值查询参数，过滤任意重定向参数", async () => {
+    upstreamFetch.mockResolvedValue(
+      new Response(IMAGE_BYTES, {
+        status: 200,
+        headers: { "content-type": "image/png" },
+      }),
+    );
+
+    const target =
+      "https://avatars.githubusercontent.com/u/1?v=4&s=128&redirect=https://evil.com";
+    await GET(req(`?url=${encodeURIComponent(target)}`));
+
+    expect(upstreamFetch).toHaveBeenCalledWith(
+      "https://avatars.githubusercontent.com/u/1?v=4&s=128",
+      expect.anything(),
+    );
   });
 
   it("上游非 200 或非图片内容时不透传", async () => {
