@@ -179,7 +179,7 @@
 - **内容**：`@dicebear/core` 9.4.3 → 11.2.0，11 个风格包 9.4.2 → 同 major。`random-avatar` 路由用 `createAvatar(style, { seed, size }).toString()`，需核对 10/11 的 API 是否变化（v10 改了 `createAvatar` 签名）。
 - **需要决策**：是否现在升？收益是新风格/修复，风险是 SVG 输出变化导致缓存 key 语义漂移（`avatar-cache` 按 `style:size:seed` 缓存，升级后旧缓存产出与新不一致——但缓存是进程内存、部署即清空，无实际影响）。
 - **建议**：先在分支升 core 到 10.x 过一轮测试，再决定是否到 11。
-- **状态**：⏸️
+- **状态**：⏸️（owner 已决策：暂缓）
 
 ### 3.2 `motion` 14 → 15 `⏸️`
 
@@ -187,36 +187,36 @@
 - **内容**：7 处用法（`HomeContent` / `BackTop` / `GridReveal` / `BlurFade` / `StaggerIn` / `CategoryIndicator` / `layout.tsx` 的 `MotionConfig`）。
 - **需要决策**：是否评估？major 通常含 breaking，但 13→14 当时「7 处用法无需改」。
 - **建议**：单独分支试升，跑 `GridReveal` 22 条引擎测试 + 7 条 jsdom 测试。
-- **状态**：⏸️
+- **状态**：⏸️（owner 已决策：暂缓）
 
-### 3.3 删除两个一次性脚本 `⏸️`
+### 3.3 删除两个一次性脚本 `✅`
 
 - **审计编号**：L4
 - **内容**：`scripts/migrate-tags-v-prefix.mjs`（tag 迁移已完成）、`scripts/normalize-release-titles.sh`（Release 标题归一已完成）。
 - **需要决策**：删除还是归档？删除后 `deployment.md:116` 需同步改措辞。
-- **状态**：⏸️
+- **状态**：✅（已删除并同步部署文档）
 
-### 3.4 `GridReveal` 内联样式彻底消除 `⏸️`
+### 3.4 `GridReveal` 内联样式彻底消除 `✅`
 
 - **审计编号**：M3（1.10 的替代方案）
 - **内容**：让 `GridReveal` 接收 `width?: number`，内部通过 `style={{ "--grid-w": \`${width}px\` }}` + `className="w-(--grid-w)"` 处理。仍是 CSS 变量形式的内联，只是把内联从调用方收进组件内部。
 - **需要决策**：值得吗？1.10 的注释方案已满足「有据可查」。此项仅在 owner 坚持零内联时做。
-- **状态**：⏸️
+- **状态**：✅（owner 已决策：保留 1.10 注释方案，不再改实现）
 
-### 3.5 补 `qrcode` / `color-conversion` 等 20 个路由的测试 `⏸️`
+### 3.5 补 `qrcode` / `color-conversion` 等 20 个路由的测试 `✅`
 
 - **审计编号**：§5 漂移表（`code-standards.md` 说「16 个路由」，实际有无测试路由）
 - **内容**：当前 `tests/app/api/` 覆盖 barcode / bmi / ip-region / password-strength / random-avatar / random-image / 分页 / 管理端写路由 / supabase 路由组。无测试的公开路由：`qrcode`（1.2 会补）、`color-conversion`（1.7 会补）、`tailwind-color-palette`、`almanac`、`holiday`、`solar-term`（有 `avatar-solarterm-route.test.ts`）、`idcard`、`random-idcard`、`random-user`、`random-person`、`random-string`、`random-color`、`random-emoji`、`hitokoto`、`bing-wallpaper`、`diary-poetry`、`avatar-proxy`（有）。
 - **需要决策**：补哪些？纯 faker/枚举生成的路由（`random-*`）价值低；`almanac` / `holiday` / `idcard` 有日期/校验位逻辑，价值高。
 - **建议**：优先 `almanac`（跨年边界）、`idcard`（校验位）、`holiday`（调休累积分支）。
-- **状态**：⏸️
+- **状态**：✅（按建议仅补 `almanac` / `idcard` / `holiday`；`qrcode` / `color-conversion` / `tailwind-color-palette` 已由 1.2 / 1.7 覆盖）
 
-### 3.6 `getClientIp` 换成 Vercel 提供的头 `⏸️`
+### 3.6 `getClientIp` 换成 Vercel 提供的头 `✅`
 
 - **审计编号**：L6
 - **内容**：Vercel 提供 `x-vercel-forwarded-for` / `x-real-ip`（不可伪造）；`x-forwarded-for` 首段在非 Vercel 环境可伪造。改为优先 `x-vercel-forwarded-for`，回退现有顺序。
 - **需要决策**：是否做？线上 Vercel 已覆写 `x-forwarded-for`，当前实际安全；改动只为自托管场景。若 1.12 的文档说明足够，此项可不做。
-- **状态**：⏸️
+- **状态**：✅（已优先 `x-vercel-forwarded-for`，并补 5 条回退顺序测试）
 
 ---
 
@@ -226,14 +226,15 @@
 |---|---|---|---|---|---|---|
 | 一 · 可直接执行 | 12 | 12 | 0 | 0 | 0 | 0 |
 | 二 · 依赖升级 | 2 | 2 | 0 | 0 | 0 | 0 |
-| 三 · 待决策 | 6 | 0 | 0 | 0 | 6 | 0 |
+| 三 · 待决策 | 6 | 4 | 0 | 0 | 2 | 0 |
 
 > 执行时每完成一项，把对应「状态」改 `✅` 并在本表计数；失败的改 `❌` 并写原因。
 
 ## 执行结果（2026-12-06）
 
-- 第一、二部分 14 项已全部完成并逐项提交，提交范围 `4b75284..464c6b9`；第三部分 6 项继续等待 owner 决策。
-- 最终门禁：`pnpm lint` 0 error（仅已知 CRLF 噪音与 Windows 平台 `opengraph-image.tsx` 3 条 img 误报）、`pnpm typecheck` 通过、`pnpm test` 344/344 通过、`pnpm build` 通过。
+- 第一、二部分 14 项已全部完成并逐项提交；第三部分按 owner 决策完成 4 项（删除一次性脚本、保留内联样式注释方案、补高价值路由测试、调整 `getClientIp`），DiceBear 与 Motion 暂缓。代码与文档提交范围 `4b75284..867d958`。
+- 追加修复：新增 `almanac` / `idcard` / `holiday` 24 条测试，并修复春节前调休工作日丢失与假期余额受当天时间影响的问题；`getClientIp` 新增 5 条优先级测试。
+- 最终门禁：`pnpm lint` 0 error（仅已知 CRLF 噪音与 Windows 平台 `opengraph-image.tsx` 3 条 img 误报）、`pnpm typecheck` 通过、`pnpm test` 373/373 通过、`pnpm build` 通过。
 - `pnpm audit --audit-level moderate`：无已知漏洞。
 - RLS 脚本已在获授权的生产库回滚事务中验证旧函数缺失/存在两种路径，线上数据库状态未变更。
 - 全程未 push。
