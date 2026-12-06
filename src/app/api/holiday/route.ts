@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
     const getBalance = (start: string, end: string) => {
       const startDay = dayjs(start);
       const endDay = dayjs(end);
-      const today = dayjs();
+      const today = dayjs().startOf("day");
 
       if (today.isBefore(startDay)) {
         return getLength(start, end);
@@ -77,6 +77,7 @@ export async function GET(request: NextRequest) {
         const start = result[name]?.start || day;
 
         result[name] = {
+          ...result[name],
           name,
           start,
           end: day,
