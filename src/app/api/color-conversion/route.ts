@@ -14,15 +14,28 @@ import { catchError, responseMessage } from "@/lib/utils";
  * @Description: 颜色转换
  */
 
+const MAX_COLOR_LENGTH = 64;
+
 export async function GET(request: NextRequest) {
   try {
     // 解析 URL 查询参数
     const searchParams = request.nextUrl.searchParams;
     // 参数处理
-    const c = searchParams.get("color") || ""; // 需要转换的颜色，支持hex、rgb、hsl、hsv格式
-    const color = tinycolor(c);
+    const c = searchParams.get("color")?.trim() || ""; // 需要转换的颜色，支持hex、rgb、hsl、hsv格式
 
     // 参数校验
+    if (c.length > MAX_COLOR_LENGTH) {
+      return NextResponse.json(
+        responseMessage(
+          null,
+          `参数 color 长度不能超过 ${MAX_COLOR_LENGTH} 个字符`,
+          RESPONSE.ERROR,
+        ),
+      );
+    }
+
+    const color = tinycolor(c);
+
     if (!color || !color.isValid()) {
       return NextResponse.json(
         responseMessage(null, "参数 color 不合法", RESPONSE.ERROR),

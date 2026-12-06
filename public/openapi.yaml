@@ -1070,6 +1070,7 @@ paths:
           description: 颜色值，支持 hex、rgb、hsl、hsv 及 CSS 颜色名
           schema:
             type: string
+            maxLength: 64
             examples: ["#3070ec", "rgb(48, 112, 236)", "red"]
       responses:
         "200":
@@ -1344,6 +1345,7 @@ paths:
           description: 基准颜色，支持 hex、rgb、hsl、hsv 及 CSS 颜色名
           schema:
             type: string
+            maxLength: 64
             examples: ["#3070ec"]
       responses:
         "200":
