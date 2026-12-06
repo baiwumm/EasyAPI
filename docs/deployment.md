@@ -94,7 +94,7 @@ secrets、Supabase Dashboard 的 OAuth provider 配置与 Redirect URLs 白名�
 |---|---|---|
 | `ci.yml` | push(main) / PR | `lint` + `typecheck` + `test` 三道门禁，轻量回归拦截；生产构建交给 Vercel |
 | `dependabot-auto-merge.yml` | dependabot PR | 非 major 更新直接开 GitHub 原生 auto-merge；是否真合仍由 ruleset 的必需检查决定 |
-| `release.yml` | push tag `v*` | 本地 `pnpm release` 打出 tag 后触发：校验 tag 落在 main 且版本一致 → lint / typecheck / test / build 复检 → 取 CHANGELOG 对应段落创建 GitHub Release |
+| `release.yml` | push tag `v*` | 本地 `pnpm release` 打出 tag 后触发：校验 tag 落在 main 且版本一致 → lint / typecheck / test / build 复检 → 使用 GitHub 自动生成 Release Notes |
 
 ### 触发发版（本地一条命令）
 
@@ -107,9 +107,9 @@ pnpm exec release-it major         # major
 pnpm exec release-it 3.1.0         # 自定义版本号
 ```
 
-release-it 一次性完成 版本号 bump → openapi.yaml 同步（after:bump hook）→ CHANGELOG.md →
-Release 提交 → annotated tag `v*` → 推送 main 与 tag。tag 推上远端即触发 `release.yml`
-做校验、四道门禁复检并创建 GitHub Release。全程**无需 GITHUB_TOKEN**。
+release-it 一次性完成版本号 bump → openapi.yaml 同步（after:bump hook）→ Release 提交 →
+annotated tag `v*` → 推送 main 与 tag。tag 推上远端即触发 `release.yml` 做校验、四道门禁复检，
+并由 GitHub 自动生成 Release Notes。全程**无需 GITHUB_TOKEN**。
 
 ### 发版相关约定
 

@@ -18,7 +18,7 @@ AI agents 在本仓库工作的入口规范。本文件只放「不看就会踩�
 | Lint 检查 / 自动修复 | `pnpm lint` / `pnpm lint:fix` |
 | 运行测试 | `pnpm test`（watch：`pnpm test:watch`） |
 | 启动生产服务 | `pnpm start` |
-| 发布 | `pnpm release`（release-it + conventional-changelog；**本地执行**，tag 触发 CI 校验并发 Release） |
+| 发布 | `pnpm release`（release-it；**本地执行**，tag 触发 CI 校验并创建 Release） |
 
 ## Architecture
 

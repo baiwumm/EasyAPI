@@ -1,7 +1,7 @@
 # EasyAPI 产品营销上下文
 
 供 seo-audit / ai-seo / schema / product-marketing 等 Skill 读取的定位上下文。
-由 2026-11 全站 SEO 审计（定位错位纠偏）时建立，站点信息变更时同步更新。
+站点信息变更时同步更新。
 
 ## 一句话定位
 
