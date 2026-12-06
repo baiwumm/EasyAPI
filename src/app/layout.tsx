@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: process.env.NEXT_PUBLIC_APP_NAME,
     description: process.env.NEXT_PUBLIC_APP_DESC,
-    creator: "baiwumm",
+    creator: AUTHOR_HANDLE,
     images: ["/opengraph-image"],
   },
   manifest: "/manifest.json",
