@@ -21,7 +21,8 @@ export async function GET(request: NextRequest) {
 
     const text = searchParams.get("text") || "";
     const format = searchParams.get("format") || QRCODE_FORMATS.PNG; // png | svg | dataurl
-    const size = parseInt(searchParams.get("size") || "256");
+    const sizeRaw = searchParams.get("size") ?? "256";
+    const size = Number(sizeRaw);
 
     // 参数校验
     if (!text || text.trim().length === 0) {
@@ -52,7 +53,12 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    if (Number.isNaN(size) || size < 64 || size > 1000) {
+    if (
+      !/^\d+$/.test(sizeRaw) ||
+      !Number.isInteger(size) ||
+      size < 64 ||
+      size > 1000
+    ) {
       return NextResponse.json(
         responseMessage(
           null,
