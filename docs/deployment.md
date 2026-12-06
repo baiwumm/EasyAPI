@@ -114,7 +114,7 @@ Release 提交 → annotated tag `v*` → 推送 main 与 tag。tag 推上远端
 ### 发版相关约定
 
 - **tag 自 v2.10.0 起带 v 前缀**（`.release-it.json` 的 `git.tagName: "v${version}"` 锁定；
-  历史 35 个 tag 与 34 个 Release 已由 `scripts/migrate-tags-v-prefix.mjs` 迁移）。
+  历史 35 个 tag 与 34 个 Release 已完成迁移，一次性脚本已移除）。
 - **`public/openapi.yaml` 的 `info.version` 不用手改**：`.release-it.json` 的 `after:bump`
   hook 会读 bump 后的 `package.json` 自动写入并纳入 Release 提交
   （`scripts/sync-openapi-version.mjs`，找不到 version 行即中止发版）。
