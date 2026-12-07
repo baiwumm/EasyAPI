@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 
+/* eslint-disable @next/next/no-img-element -- ImageResponse 由 satori 渲染，只支持原生 <img>，next/image 在这里无法工作 */
 import { ImageResponse } from "next/og";
 
 import { AUTHOR_HANDLE, getGithubAuthor } from "@/lib/author";
