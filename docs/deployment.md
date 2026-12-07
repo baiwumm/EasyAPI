@@ -14,11 +14,13 @@
 > **Vercel 环境变量三个环境都要配**：Production / Preview / Development 勾选同一批
 > `NEXT_PUBLIC_*` 公开变量。Preview 漏配时，PR 预览部署会在 `/api/*` 与页面预渲染阶段报
 > `@supabase/ssr: Your project's URL and API key are required` 直接构建失败（生产不受影响），
-> 表现为所有 PR 的 Vercel 检查都红、而本地带 `.env.local` 的 `pnpm build` 全绿。
+> 表现为所有 PR 的 Vercel 检查都红、而本地注入了密钥的 `pnpm build:secrets` 全绿。
 
 ## 环境变量清单
 
-`.env.example` 是唯一权威来源，下面是逐项说明与缺失时的表现。
+`.env.example` 是唯一权威来源，下面是逐项说明与缺失时的表现。本仓库自己的开发机不用它填值，
+而是由 Infisical 项目 `EasyAPI`（环境 `prod`）注入，本机不保留 `.env` / `.env.local`（见 `AGENTS.md`
+的「密钥」节）。
 
 ### 必需（缺失则功能直接不可用）
 
@@ -64,8 +66,9 @@
 
 ## Agent 运维指令（免人工 Dashboard）
 
-本地 `.env` 的两个机密密钥是 Agent 做运维的合法通道。**可脚本化的操作
-Agent 直接执行，不要推给用户去 Dashboard 手动点**：
+本机由 Infisical 注入的两个机密密钥（`DATABASE_URL` / `SUPABASE_SECRET_KEY`）是 Agent 做运维的
+合法通道，相关命令前置 `infisical run --env prod --`。**可脚本化的操作 Agent 直接执行，不要推给
+用户去 Dashboard 手动点**：
 
 | 密钥 | 通道 | Agent 可直接执行 |
 |---|---|---|
@@ -74,8 +77,8 @@ Agent 直接执行，不要推给用户去 Dashboard 手动点**：
 
 硬性约束：
 
-- 两个密钥**只存在于本地 `.env`**：不进仓库、不进 Vercel、不进 CI secrets、
-  禁止加 `NEXT_PUBLIC_` 前缀；任何输出（日志/报告/终端回显）不得出现密钥值
+- 两个密钥**只存在于本机的 Infisical 注入**（本机不保留 `.env`）：不进仓库、不进 Vercel、
+  不进 CI secrets，禁止加 `NEXT_PUBLIC_` 前缀；任何输出（日志/报告/终端回显）不得出现密钥值
 - 破坏性操作（删用户、DROP/替换策略、改表结构）执行前必须向用户确认范围
   与清单，执行后立即复核结果
 - `auth.users` 是唯一用户账本（没有 public.users / profiles 表）：注册已关闭，

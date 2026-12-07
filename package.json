@@ -16,6 +16,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "secrets:check": "infisical run --env prod -- node scripts/check-env.mjs",
+    "dev:secrets": "infisical run --env prod -- pnpm dev",
+    "build:secrets": "infisical run --env prod -- pnpm build",
     "start": "next start",
     "lint": "eslint",
     "lint:fix": "eslint --fix",

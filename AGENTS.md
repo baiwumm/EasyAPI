@@ -13,12 +13,30 @@ AI agents 在本仓库工作的入口规范。本文件只放「不看就会踩�
 | Action | Command |
 |---|---|
 | 启动开发服务器 | `pnpm dev` |
-| 生产构建 | `pnpm build`（需要 `.env.local`，见「提交前门禁」） |
+| 生产构建 | `pnpm build:secrets`（= 注入密钥后 `pnpm build`；本机不保留 `.env.local`，见「密钥」） |
+| 本地开发（注入密钥） | `pnpm dev:secrets`；自检 `pnpm secrets:check` |
 | 类型检查 | `pnpm typecheck` |
 | Lint 检查 / 自动修复 | `pnpm lint` / `pnpm lint:fix` |
 | 运行测试 | `pnpm test`（watch：`pnpm test:watch`） |
 | 启动生产服务 | `pnpm start` |
 | 发布 | `pnpm release`（release-it；**本地执行**，tag 触发 CI 校验并创建 Release） |
+
+## 密钥
+
+环境变量真源是 Infisical 项目 `EasyAPI`（环境 `prod`），本机不保留 `.env` / `.env.local`。
+
+每台新机器（`.infisical.yaml` 已 gitignore，绑定不随仓库同步）：
+
+```bash
+npm i -g @infisical/cli
+infisical login                                        # 交互式，必须本人执行
+infisical init --project-id d1b6fcc1-af63-457a-8d30-6b00ae1b8ebb
+pnpm secrets:check                                     # 自检：必需键全部 set
+```
+
+需要环境变量的命令用 `pnpm dev:secrets` / `pnpm build:secrets`，其余命令前置
+`infisical run --env prod --`（`--env` 默认是 `dev`，漏写会静默取错环境）。`pnpm lint` /
+`typecheck` / `test` 不读 env，照旧直接跑。密钥不得进仓库、聊天、日志。
 
 ## Architecture
 
@@ -59,7 +77,7 @@ public/openapi.yaml       # 手工维护的 OpenAPI 3.1（/docs 数据源；版�
 
 四道全绿才能提交，任一不过不要提：`pnpm lint`（以 0 warning 为准）、`pnpm typecheck`、`pnpm test`、`pnpm build`。细则见 `docs/code-standards.md`。
 
-- `pnpm build` 需要 env：没有 `.env.local` 时会在 `/api/*` 与页面预渲染阶段报 `@supabase/ssr: Your project's URL and API key are required`，先按 `.env.example` 复制一份（`.env.*` 已被 gitignore）。
+- `pnpm build` 需要 env：不带注入时会在 `/api/*` 与页面预渲染阶段报 `@supabase/ssr: Your project's URL and API key are required`，本机一律跑 `pnpm build:secrets`（本机不保留 `.env.local`，密钥见「密钥」节）。
 - CI 兜底：push(main)/PR 自动跑 lint/typecheck/test；发版在本地 `pnpm release`（owner 身份推 main，绕过 ruleset），tag 触发 Release workflow 做校验 / 四道复检并创建 GitHub Release。细则见 `docs/deployment.md` 的「CI 与自动发版」。
 
 ## 提交信息规范
